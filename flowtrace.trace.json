@@ -1,0 +1,23 @@
+[
+  {
+    "type": "enter",
+    "name": "handleSubmit",
+    "input": { "email": "sal.com", "password": "123456" },
+    "location": { "file": "src/extension.ts", "line": 20, "column": 1 }
+  },
+  {
+    "type": "enter",
+    "name": "validateFields",
+    "input": { "email": "sal.com" },
+    "location": { "file": "src/extension.ts", "line": 24, "column": 1 }
+  },
+  {
+    "type": "enter",
+    "name": "isEmailValid",
+    "input": "sal.com",
+    "location": { "file": "src/extension.ts", "line": 28, "column": 1 }
+  },
+  { "type": "exit", "name": "isEmailValid", "output": false },
+  { "type": "exit", "name": "validateFields", "output": false },
+  { "type": "exit", "name": "handleSubmit", "output": null }
+]

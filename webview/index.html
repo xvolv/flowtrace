@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8">
+	<title>FlowTrace</title>
+	<style>
+		body {
+			font-family: system-ui, sans-serif;
+			padding: 16px;
+		}
+		.fn {
+			font-weight: 600;
+		}
+		.tree {
+			margin-top: 8px;
+		}
+		.node {
+			display: block;
+			margin-left: 16px;
+			padding: 4px 6px;
+			cursor: pointer;
+			border-radius: 4px;
+		}
+		.node .toggle {
+			display: inline-block;
+			width: 14px;
+			color: #666;
+			user-select: none;
+		}
+		.node:hover {
+			background: #f3f3f3;
+		}
+		.node.failed .fn {
+			color: #b42318;
+		}
+		.node .meta {
+			color: #666;
+			font-size: 12px;
+			margin-left: 6px;
+		}
+		#details {
+			margin-top: 20px;
+			padding-top: 12px;
+			border-top: 1px solid #ddd;
+			font-size: 14px;
+		}
+		pre {
+			background: #eee;
+			padding: 8px;
+			overflow: auto;
+		}
+	</style>
+</head>
+<body>
+
+<h2>Execution Flow</h2>
+<div id="tree" class="tree"></div>
+
+<div id="details">
+	<em>Click a function to inspect</em>
+</div>
+
+<script>
+	const vscode = acquireVsCodeApi();
+
+	const renderNode = (node, depth = 0) => {
+		const el = document.createElement('div');
+		el.className = 'node' + (node.output === false ? ' failed' : '');
+		el.style.marginLeft = (depth * 16) + 'px';
+
+		const hasChildren = Array.isArray(node.children) && node.children.length > 0;
+		const toggle = hasChildren ? '<span class="toggle">▼</span>' : '<span class="toggle"></span>';
+
+		el.innerHTML =
+			toggle +
+			'<span class="fn">' + node.name + '()</span>' +
+			'<span class="meta">output: ' + JSON.stringify(node.output) + '</span>';
+
+		const childrenContainer = document.createElement('div');
+
+		el.addEventListener('click', (e) => {
+			e.stopPropagation();
+			const locationHtml = node.location
+				? '<div><strong>Location:</strong> ' + node.location.file + ':' + node.location.line + '</div>' +
+				  '<div><button id="open-source" data-file="' + node.location.file +
+				  '" data-line="' + node.location.line +
+				  '" data-column="' + node.location.column + '">Open Source</button></div>'
+				: '';
+			const detailsHtml =
+				'<h3>' + node.name + '()</h3>' +
+				'<strong>Input:</strong>' +
+				'<pre>' + JSON.stringify(node.input, null, 2) + '</pre>' +
+				'<strong>Output:</strong>' +
+				'<pre>' + JSON.stringify(node.output, null, 2) + '</pre>' +
+				locationHtml;
+			document.getElementById('details').innerHTML = detailsHtml;
+		});
+
+		if (hasChildren) {
+			el.querySelector('.toggle').addEventListener('click', (e) => {
+				e.stopPropagation();
+				const isHidden = childrenContainer.style.display === 'none';
+				childrenContainer.style.display = isHidden ? 'block' : 'none';
+				el.querySelector('.toggle').textContent = isHidden ? '▼' : '▶';
+			});
+		}
+
+		const container = document.createElement('div');
+		container.appendChild(el);
+
+		if (hasChildren) {
+			node.children.forEach(child => {
+				childrenContainer.appendChild(renderNode(child, depth + 1));
+			});
+			container.appendChild(childrenContainer);
+		}
+
+		return container;
+	};
+
+	const treeRoot = document.getElementById('tree');
+	const renderTree = (traceData) => {
+		treeRoot.innerHTML = '';
+		treeRoot.appendChild(renderNode(traceData, 0));
+	};
+
+	window.addEventListener('message', (event) => {
+		const message = event.data;
+		if (message && message.type === 'trace') {
+			renderTree(message.payload);
+		}
+	});
+
+	const detailsEl = document.getElementById('details');
+	detailsEl.addEventListener('click', (e) => {
+		const target = e.target;
+		if (target && target.id === 'open-source') {
+			const file = target.getAttribute('data-file');
+			const line = Number(target.getAttribute('data-line'));
+			const column = Number(target.getAttribute('data-column'));
+			vscode.postMessage({ type: 'openSource', file, line, column });
+		}
+	});
+</script>
+
+</body>
+</html>
